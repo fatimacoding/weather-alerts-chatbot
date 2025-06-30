@@ -2,5 +2,6 @@ streamlit
 pandas
 llama-index==0.8.35
 sentence-transformers
-langchain
+langchain==0.0.208
+
 

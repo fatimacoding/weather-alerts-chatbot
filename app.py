@@ -11,14 +11,39 @@ import streamlit as st
 import pandas as pd
 import google.generativeai as genai
 import os
-
+import psycopg2 #new
 # إعداد مفتاح Google Gemini API
 GOOGLE_API_KEY = "AIzaSyB_QTpQUz6neqmIeyUMUdepS1zQqiiH_DY"  # ← حط المفتاح الخاص بك هنا
 genai.configure(api_key=GOOGLE_API_KEY)
 
 # تحميل بيانات Google Sheet
-sheet_url = "https://docs.google.com/spreadsheets/d/1OPVdwFnkMh1My7PxCZswhEAAh7f2zY-J4YFspa1JoyM/export?format=csv"
-df = pd.read_csv(sheet_url)
+#sheet_url = "https://docs.google.com/spreadsheets/d/1OPVdwFnkMh1My7PxCZswhEAAh7f2zY-J4YFspa1JoyM/export?format=csv"
+#df = pd.read_csv(sheet_url)
+
+#New
+# إعداد معلومات الاتصال بقاعدة بيانات Supabase
+DB_PARAMS = {
+    "dbname": "postgres",
+    "user": "postgres.nousqfwsldfuilwirfrm",  # حسب الاتصال من Transaction Pooler
+    "password": "fatimaNcm",
+    "host": "aws-0-us-west-1.pooler.supabase.com",
+    "port": 6543,
+}
+
+# جلب البيانات من قاعدة البيانات
+def get_alerts_data():
+    conn = psycopg2.connect(**DB_PARAMS)
+    cur = conn.cursor()
+    cur.execute("SELECT region, alert_type, status, start_time, end_time, risks, areas FROM weather_alerts;")
+    alerts = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    columns = ['المنطقة', 'نوع التنبيه', 'الحالة', 'من', 'إلى', 'المخاطر', 'المناطق']
+    return pd.DataFrame(alerts, columns=columns)
+
+df = get_alerts_data()
+#new
 
 # تلخيص التنبيهات
 def summarize_alerts(dataframe):
@@ -31,7 +56,7 @@ alerts_summary = summarize_alerts(df)
 
 # إعداد التعليمات المخصصة (بروبمت ذكي)
 initial_prompt = f"""
-أنت مساعد ذكي تجيب على أسئلة الطقس بناءً على تنبيهات جوية موجودة عندك. البيانات تشمل المناطق، نوع التنبيه، الحالة، المدة، والمخاطر.
+أنت مساعد ذكي تجيب على أسئلة الطقس بناءً على تنبيهات جوية موجودة عندك. البيانات تشمل كل التواريخ، من الماضي إلى اليوم، وتشمل: المناطق، نوع التنبيه، الحالة، المدة، والمخاطر.
 
 ❗ مهم:
 - استخدم لغة عربية طبيعية وواضحة (لا رسمية جدًا ولا ترجمة حرفية).
@@ -39,6 +64,9 @@ initial_prompt = f"""
 - لو فيه أكثر من تنبيه، عط المستخدم ملخص بسيط.
 - تقدر تجاوب أيضًا على أسئلة عامة عن الطقس أو تحليل التنبيهات.
 - لا تقول "قائمة التنبيهات"، خلك طبيعي بالكلام.
+- تقدر تجاوب على أسئلة عن تنبيهات اليوم، أمس، أو الشهر بالكامل.
+- استخدم تاريخ التنبيه من البيانات الموجودة لتحديد أي يوم.
+- إذا ما حدد تاريخ أو يوم، افترض إنه يقصد أحدث التنبيهات.
 
 🔸 طريقة الرد:
 - رتب التنبيهات على شكل نقاط أو فقرات قصيرة.

@@ -12,6 +12,7 @@ import pandas as pd
 import google.generativeai as genai
 import os
 import psycopg2 #new
+from datetime import datetime #neww
 # إعداد مفتاح Google Gemini API
 GOOGLE_API_KEY = "AIzaSyB_QTpQUz6neqmIeyUMUdepS1zQqiiH_DY"  # ← حط المفتاح الخاص بك هنا
 genai.configure(api_key=GOOGLE_API_KEY)
@@ -52,11 +53,22 @@ def summarize_alerts(dataframe):
         summary += f"{row['المناطق']} - {row['نوع التنبيه']} - {row['الحالة']} - من {row['من']} إلى {row['إلى']}\n"
     return summary
 
-alerts_summary = summarize_alerts(df)
+#alerts_summary = summarize_alerts(df)
+df_today = df[df['من'].dt.date == today]  # فلترة للتاريخ الحالي
+
+if df_today.empty:
+    alerts_summary = "لا توجد تنبيهات نشطة اليوم."
+else:
+    alerts_summary = summarize_alerts(df_today)
+
+today = datetime.now().date() #neww
 
 # إعداد التعليمات المخصصة (بروبمت ذكي)
 initial_prompt = f"""
-أنت مساعد ذكي تجيب على أسئلة الطقس بناءً على تنبيهات جوية موجودة عندك. البيانات تشمل كل التواريخ، من الماضي إلى اليوم، وتشمل: المناطق، نوع التنبيه، الحالة، المدة، والمخاطر.
+اليوم هو {today}.
+أنت مساعد ذكي تجيب على أسئلة الطقس بناءً على تنبيهات جوية موجودة عندك. البيانات تشمل كل التواريخ، من الماضي إلى اليوم، وتشمل: المناطق، نوع التنبيه، الحالة، المدة، والمخاطر، لكن:
+- إذا كان السؤال عن "اليوم" اعتمد فقط على التنبيهات اللي تاريخها يوافق {today}.
+- إذا كان السؤال عن فترة ثانية (أمس، الأسبوع الماضي...) استخدم التنبيهات المناسبة لذلك التاريخ فقط.
 
 ❗ مهم:
 - استخدم لغة عربية طبيعية وواضحة (لا رسمية جدًا ولا ترجمة حرفية).

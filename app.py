@@ -53,7 +53,7 @@ def summarize_alerts(dataframe):
         summary += f"{row['المناطق']} - {row['نوع التنبيه']} - {row['الحالة']} - من {row['من']} إلى {row['إلى']}\n"
     return summary
 
-#alerts_summary = summarize_alerts(df)
+alerts_summary = summarize_alerts(df)
 today = datetime.now().date() #neww
 
 # إعداد التعليمات المخصصة (بروبمت ذكي)

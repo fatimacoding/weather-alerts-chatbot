@@ -56,14 +56,6 @@ def summarize_alerts(dataframe):
 #alerts_summary = summarize_alerts(df)
 today = datetime.now().date() #neww
 
-df_today = df[df['من'].dt.date == today]  # فلترة للتاريخ الحالي
-
-if df_today.empty:
-    alerts_summary = "لا توجد تنبيهات نشطة اليوم."
-else:
-    alerts_summary = summarize_alerts(df_today)
-
-
 # إعداد التعليمات المخصصة (بروبمت ذكي)
 initial_prompt = f"""
 اليوم هو {today}.
